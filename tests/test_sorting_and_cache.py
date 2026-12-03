@@ -25,7 +25,8 @@ class TestSortingAndCache(unittest.TestCase):
         arr = self._sample_array()
         top1 = top_k_municipalities(arr, k=1)
         self.assertEqual(len(top1), 1)
-        self.assertEqual(top1[0][0], "Mérida")
+        self.assertEqual(top1[0].label, "Yucatán - Mérida")
+        self.assertEqual(top1[0].count, 3)
 
         top_zero = top_k_municipalities(arr, k=0)
         self.assertEqual(len(top_zero), 0)
@@ -34,13 +35,13 @@ class TestSortingAndCache(unittest.TestCase):
         cache = LRUCache(capacity=2)
         cache.put("a", 1)
         cache.put("b", 2)
-        self.assertEqual(cache.get("a"), 1)  # "a" se vuelve reciente, "b" queda LRU
+        self.assertEqual(cache.get("a"), 1)
 
-        cache.put("c", 3)  # desaloja "b"
+        cache.put("c", 3)
         self.assertIsNone(cache.get("b"))
         self.assertEqual(cache.get("a"), 1)
         self.assertEqual(cache.get("c"), 3)
 
 
 if __name__ == "__main__":
-    unittest.main() 
+    unittest.main()

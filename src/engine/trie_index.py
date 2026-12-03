@@ -1,57 +1,70 @@
-import unittest
 from src.core.dynamic_array import DynamicArray
-from src.engine.loader import PostalRecord
-from src.engine.hash_index import PostalHashIndex
-from src.engine.bst_index import PostalRangeBST
-from src.engine.trie_index import NeighborhoodTrie
 
 
-class TestIndexes(unittest.TestCase):
-    def setUp(self):
-        self.records = DynamicArray()
-        self.records.append(PostalRecord("97000", "Centro", "Colonia", "Mérida", "Yucatán"))
-        self.records.append(PostalRecord("97118", "Fracc. Las Américas", "Fraccionamiento", "Mérida", "Yucatán"))
-        self.records.append(PostalRecord("97219", "Ciudad Caucel", "Fraccionamiento", "Mérida", "Yucatán"))
-        self.records.append(PostalRecord("97300", "Progreso Centro", "Colonia", "Progreso", "Yucatán"))
-
-    def test_hash_index_exact_and_missing(self):
-        idx = PostalHashIndex()
-        for i in range(len(self.records)):
-            idx.insert(self.records[i])
-
-        found = idx.get("97000")
-        self.assertGreaterEqual(len(found), 1)
-        self.assertEqual(found[0].asentamiento, "Centro")
-
-        missing = idx.get("00000")
-        self.assertEqual(len(missing), 0)
-
-    def test_bst_range_query_and_edge_cases(self):
-        bst = PostalRangeBST()
-        for i in range(len(self.records)):
-            bst.insert(self.records[i])
-
-        in_range = bst.range_query(97000, 97250)
-        self.assertEqual(len(in_range), 3)
-
-        # Rango invertido o vacío debe devolver arreglo vacío sin fallar
-        empty_range = bst.range_query(97500, 97000)
-        self.assertEqual(len(empty_range), 0)
-
-    def test_trie_autocomplete(self):
-        trie = NeighborhoodTrie()
-        for i in range(len(self.records)):
-            trie.insert(self.records[i])
-
-        matches = trie.autocomplete("caucel")
-        self.assertGreaterEqual(len(matches), 1)
-
-        limited = trie.autocomplete("caucel", limit=1)
-        self.assertLessEqual(len(limited), 1)
-
-        no_matches = trie.autocomplete("inexistente_xyz")
-        self.assertEqual(len(no_matches), 0)
+class _TrieChildEntry:
+    def __init__(self, char, node):
+        self.char = char
+        self.node = node
 
 
-if __name__ == "__main__":
-    unittest.main()
+class _TrieNode:
+    def __init__(self):
+        self.children = DynamicArray()  # _TrieChildEntry
+        self.records = DynamicArray()   # PostalRecord
+        self.is_end = False
+
+
+class NeighborhoodTrie:
+    """Trie para autocompletar nombres de asentamientos/colonias."""
+
+    def __init__(self):
+        self.root = _TrieNode()
+
+    @staticmethod
+    def _norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    def _find_child(self, node, ch):
+        for i in range(len(node.children)):
+            if node.children[i].char == ch:
+                return node.children[i].node
+        return None
+
+    def insert(self, record):
+        word = self._norm(record.asentamiento)
+        if not word:
+            return
+        curr = self.root
+        for ch in word:
+            nxt = self._find_child(curr, ch)
+            if nxt is None:
+                nxt = _TrieNode()
+                curr.children.append(_TrieChildEntry(ch, nxt))
+            curr = nxt
+        curr.is_end = True
+        curr.records.append(record)
+
+    def autocomplete(self, prefix, limit=50):
+        norm_prefix = self._norm(prefix)
+        curr = self.root
+        for ch in norm_prefix:
+            curr = self._find_child(curr, ch)
+            if curr is None:
+                return DynamicArray()
+
+        results = DynamicArray()
+        self._collect(curr, results, limit)
+        return results
+
+    def _collect(self, node, results, limit):
+        if node is None or len(results) >= limit:
+            return
+        if node.is_end:
+            for i in range(len(node.records)):
+                if len(results) >= limit:
+                    return
+                results.append(node.records[i])
+        for i in range(len(node.children)):
+            if len(results) >= limit:
+                return
+            self._collect(node.children[i].node, results, limit) 

@@ -43,12 +43,15 @@ class TestIndexes(unittest.TestCase):
         for i in range(len(self.records)):
             trie.insert(self.records[i])
 
-        matches = trie.search_prefix("caucel")
+        matches = trie.autocomplete("ciudad")
         self.assertGreaterEqual(len(matches), 1)
 
-        no_matches = trie.search_prefix("inexistente_xyz")
+        limited = trie.autocomplete("ciudad", limit=1)
+        self.assertLessEqual(len(limited), 1)
+
+        no_matches = trie.autocomplete("inexistente_xyz")
         self.assertEqual(len(no_matches), 0)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main() 

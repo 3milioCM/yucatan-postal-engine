@@ -144,6 +144,9 @@ def heap_sort(arr, key_fn=sort_key_muni_asent):
 
 def top_k_municipalities(records, k=10):
     """Top-K municipios con más registros usando un min-heap de tamaño K."""
+    if k is None or k <= 0:
+        return DynamicArray()
+
     # Conteo en arreglo ordenado o estructura simple sin dict
     sorted_by_muni = merge_sort(records, key_fn=lambda r: f"{r.estado}|{r.municipio}")
     heap = _CustomMinHeap()
