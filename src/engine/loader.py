@@ -61,16 +61,17 @@ def load_records(file_path):
         return records
 
     sample_line = ""
-    for line in lines:
-        if not line.startswith("#"):
+    sample_line_idx = 0
+    for idx, line in enumerate(lines):
+        if not line.lstrip().startswith("#"):
             sample_line = line
+            sample_line_idx = idx
             break
     if not sample_line:
         return records
 
     delim = _detect_delimiter(sample_line)
-    first_parts = [p.strip() for p in sample_line.split(delim)]
-    lower_parts = [p.lower() for p in first_parts]
+    first_parts = [p.strip().strip('"').strip("'").lower() for p in sample_line.split(delim)]
 
     header_aliases = {
         "cp", "codigo", "codigo_postal", "c_postal", "d_codigo", "zip",
@@ -79,7 +80,7 @@ def load_records(file_path):
         "municipio", "muni", "d_mnpio", "alcaldia",
         "estado", "edo", "d_estado",
     }
-    has_header = any(col in header_aliases for col in lower_parts)
+    has_header = any(col in header_aliases for col in first_parts)
 
     idx_cp = 0
     idx_asent = 1
@@ -88,7 +89,7 @@ def load_records(file_path):
     idx_edo = 4
 
     if has_header:
-        for i, col in enumerate(lower_parts):
+        for i, col in enumerate(first_parts):
             if col in {"cp", "codigo", "codigo_postal", "c_postal", "d_codigo", "zip"}:
                 idx_cp = i
             elif col in {"asentamiento", "colonia", "d_asenta", "nombre"}:
@@ -100,11 +101,11 @@ def load_records(file_path):
             elif col in {"estado", "edo", "d_estado"}:
                 idx_edo = i
 
-    start_idx = 1 if has_header else 0
+    start_idx = sample_line_idx + 1 if has_header else sample_line_idx
 
     for line_idx in range(start_idx, len(lines)):
         line = lines[line_idx]
-        if not line or line.startswith("#"):
+        if not line or line.lstrip().startswith("#"):
             continue
 
         parts = [p.strip().strip('"').strip("'") for p in line.split(delim)]
@@ -151,4 +152,4 @@ def load_records(file_path):
 
 def load_postal_csv(file_path):
     """Alias compatible con main.py para cargar archivos postales."""
-    return load_records(file_path) 
+    return load_records(file_path)
