@@ -19,7 +19,7 @@ class _CacheHashSlot:
         self.node = node
 
 
-class PostalLRUCache:
+class LRUCache:
     """
     LRU Cache construido desde cero con:
       - Lista doblemente enlazada propia (_DLLNode) para orden O(1).

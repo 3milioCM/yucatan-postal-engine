@@ -2,7 +2,7 @@ from src.core.stack import Stack
 from src.core.queue import Queue
 
 
-class QueryHistoryManager:
+class QueryHistory:
     def __init__(self):
         self.pending_queue = Queue()
         self.undo_stack = Stack()
